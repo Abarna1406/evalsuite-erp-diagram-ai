@@ -1,0 +1,281 @@
+[
+  {
+    "id": "EV-2490",
+    "date": "2026-12-01",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Data Structures & Algorithms — CS301",
+    "marks": 18.6,
+    "total": 20,
+    "diagramType": "Flowchart",
+    "diagramMetrics": {
+      "structuralSimilarity": 100,
+      "labelAccuracy": 80,
+      "flowCorrectness": 100,
+      "patternCompliance": 80
+    },
+    "rubric": [
+      {
+        "criterion": "Structural Completeness & Hierarchy (15 nodes, 7 levels)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Detected 15 components organized cleanly across 7 hierarchical level(s).",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Node Labels, Notation & Domain Keyword Precision",
+        "max": 4,
+        "ai": 3.2,
+        "faculty": 3.2,
+        "comment": "Matched 10/11 expected domain keywords/values.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Directed Edges & Flow Continuity (39 connectors)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Continuous flow graph with 39 directed connections and 0 orphan nodes.",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Flowchart Symbol & Pattern Compliance",
+        "max": 3,
+        "ai": 2.4,
+        "faculty": 2.4,
+        "comment": "Detected 0 terminal, 1 decision, 11 process blocks.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Written Handwritten Explanation (151 words extracted)",
+        "max": 5,
+        "ai": 5,
+        "faculty": 5,
+        "comment": "Evaluated alongside diagram labels and technical phrasing.",
+        "status": "High Accuracy"
+      }
+    ],
+    "aiFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes.",
+    "facultyFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes."
+  },
+  {
+    "id": "EV-2489",
+    "date": "2026-10-21",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Data Structures & Algorithms — CS301",
+    "marks": 43,
+    "total": 50,
+    "facultyFeedback": "Good conceptual grasp of Merge Sort recurrence and the Master Theorem. Clear tree diagram."
+  },
+  {
+    "id": "EV-2488",
+    "date": "2026-10-21",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Data Structures & Algorithms — CS301",
+    "marks": 43,
+    "total": 50,
+    "facultyFeedback": "Good conceptual grasp of Merge Sort recurrence and the Master Theorem. Clear tree diagram."
+  },
+  {
+    "id": "EV-2487",
+    "date": "2026-10-21",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Data Structures & Algorithms — CS301",
+    "marks": 43,
+    "total": 50,
+    "facultyFeedback": "Good conceptual grasp of Merge Sort recurrence and the Master Theorem. Clear tree diagram."
+  },
+  {
+    "id": "EV-2482",
+    "date": "2026-10-21",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Data Structures & Algorithms (CS301)",
+    "marks": 43,
+    "total": 50,
+    "facultyFeedback": "Good conceptual grasp of Merge Sort recurrence and the Master Theorem. Clear tree diagram."
+  },
+  {
+    "id": "EV-2481",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Data Structures & Algorithms",
+    "subjectCode": "CS301",
+    "examType": "Unit Test 3",
+    "date": "2026-10-18",
+    "marks": 42,
+    "total": 50,
+    "status": "Approved",
+    "confidence": 94.5,
+    "ocrText": "Q1. Explain the time complexity of Merge Sort with recurrence relation.\nMerge sort follows divide and conquer approach. The array is divided into two halves recursively until single elements remain, then merged in sorted order. The recurrence relation is T(n) = 2T(n/2) + O(n), which by the Master theorem gives T(n) = O(n log n) for all cases — best, average and worst case. The merge step itself takes O(n) time for combining two sorted halves, and there are log n levels of recursion.",
+    "rubric": [
+      {
+        "criterion": "Correct identification of algorithm approach",
+        "max": 10,
+        "ai": 9,
+        "faculty": 9
+      },
+      {
+        "criterion": "Time & space complexity analysis",
+        "max": 10,
+        "ai": 7,
+        "faculty": 8
+      },
+      {
+        "criterion": "Edge case handling",
+        "max": 10,
+        "ai": 8,
+        "faculty": 8
+      },
+      {
+        "criterion": "Code / pseudocode correctness",
+        "max": 15,
+        "ai": 12,
+        "faculty": 13
+      },
+      {
+        "criterion": "Clarity of explanation",
+        "max": 5,
+        "ai": 4,
+        "faculty": 4
+      }
+    ],
+    "aiFeedback": "Strong conceptual explanation with correct recurrence relation and Master theorem application. Minor deduction for omitting explicit proof of balanced partitioning.",
+    "facultyFeedback": "Good grasp of the recurrence and complexity derivation. Keep up the neat diagrams."
+  },
+  {
+    "id": "EV-2480",
+    "student": "Meena Sundaram",
+    "reg": "21CS017",
+    "subject": "Operating Systems",
+    "subjectCode": "CS305",
+    "examType": "Mid Semester",
+    "date": "2026-10-17",
+    "marks": 37,
+    "total": 50,
+    "status": "Pending",
+    "confidence": 91.2,
+    "ocrText": "Q1. Explain Banker's Algorithm for Deadlock Avoidance.\nBanker's Algorithm is a resource allocation and deadlock avoidance algorithm that tests for safety by simulating the allocation of predetermined maximum possible amounts of all resources, and then makes an 's-state' check to test for possible activities, before deciding whether allocation should be allowed to continue.",
+    "rubric": [
+      {
+        "criterion": "Safe state definition & proof",
+        "max": 10,
+        "ai": 7,
+        "faculty": 7
+      },
+      {
+        "criterion": "Resource-Request algorithm steps",
+        "max": 15,
+        "ai": 11,
+        "faculty": 11
+      },
+      {
+        "criterion": "Safety algorithm matrices calculation",
+        "max": 15,
+        "ai": 12,
+        "faculty": 12
+      },
+      {
+        "criterion": "Example problem solving",
+        "max": 10,
+        "ai": 7,
+        "faculty": 7
+      }
+    ],
+    "aiFeedback": "Clear theoretical explanation of Banker's safety criteria. Matrix definitions require clearer index notations.",
+    "facultyFeedback": "Awaiting final moderation."
+  },
+  {
+    "id": "EV-2479",
+    "student": "Rahul Varma",
+    "reg": "21CS063",
+    "subject": "Database Management Systems",
+    "subjectCode": "CS304",
+    "examType": "Unit Test 3",
+    "date": "2026-10-16",
+    "marks": 45,
+    "total": 50,
+    "status": "Approved",
+    "confidence": 96.8,
+    "ocrText": "Q1. Explain B+ Tree indexing and its advantages over B Tree.\nB+ tree is an N-ary tree with a variable but often large number of children per node. A B+ tree consists of a root, internal nodes and leaves. In a B+ tree, all data records are stored exclusively in the leaf nodes, while internal nodes store only key-pointer pairs. Advantages: (1) Faster sequential access due to linked leaf pointers; (2) More keys fit into internal nodes; (3) Uniform search time.",
+    "rubric": [
+      {
+        "criterion": "B+ Tree structure & characteristics",
+        "max": 15,
+        "ai": 14,
+        "faculty": 14
+      },
+      {
+        "criterion": "Comparison with standard B-tree",
+        "max": 15,
+        "ai": 13,
+        "faculty": 14
+      },
+      {
+        "criterion": "Range queries & disk I/O efficiency",
+        "max": 10,
+        "ai": 9,
+        "faculty": 9
+      },
+      {
+        "criterion": "Insertion / deletion algorithm explanation",
+        "max": 10,
+        "ai": 8,
+        "faculty": 8
+      }
+    ],
+    "aiFeedback": "Comprehensive analysis of tree structures with accurate disk page transfer considerations.",
+    "facultyFeedback": "Excellent answer and well-drawn diagram."
+  },
+  {
+    "id": "EV-2478",
+    "student": "Priya Ramesh",
+    "reg": "21CS029",
+    "subject": "Computer Networks",
+    "subjectCode": "CS402",
+    "examType": "Unit Test 3",
+    "date": "2026-10-15",
+    "marks": 29,
+    "total": 50,
+    "status": "Flagged",
+    "confidence": 82.1,
+    "ocrText": "Q1. Contrast Distance Vector routing and Link State routing.\nDistance vector routing uses Bellman Ford algorithm. Nodes share distance vectors with neighbours only. Link state uses Dijkstra algorithm where every node knows global topology.",
+    "rubric": [
+      {
+        "criterion": "Algorithm comparison (Bellman-Ford vs Dijkstra)",
+        "max": 15,
+        "ai": 9,
+        "faculty": 9
+      },
+      {
+        "criterion": "Convergence time & loop prevention (Count-to-infinity)",
+        "max": 15,
+        "ai": 8,
+        "faculty": 8
+      },
+      {
+        "criterion": "Protocol examples (RIP vs OSPF)",
+        "max": 10,
+        "ai": 6,
+        "faculty": 6
+      },
+      {
+        "criterion": "Packet overhead analysis",
+        "max": 10,
+        "ai": 6,
+        "faculty": 6
+      }
+    ],
+    "aiFeedback": "Low confidence OCR: some handwriting unclear on page 2. Flagged for manual teacher verification.",
+    "facultyFeedback": "Needs re-verification of handwritten calculation on page 2."
+  }
+]

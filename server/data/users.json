@@ -1,0 +1,41 @@
+[
+  {
+    "id": "usr-fac-1",
+    "name": "Dr. S. Meenakshi",
+    "role": "Faculty",
+    "dept": "Computer Science & Engineering",
+    "designation": "Associate Professor",
+    "employeeId": "FAC-CSE-0142",
+    "email": "faculty@evalsuite.edu",
+    "altEmail": "meenakshi.s@college.edu",
+    "password": "faculty123",
+    "status": "Active",
+    "avatar": "Dr. S. Meenakshi"
+  },
+  {
+    "id": "usr-stu-1",
+    "name": "Aravind Krishnan",
+    "role": "Student",
+    "dept": "Computer Science & Engineering",
+    "regNo": "21CS041",
+    "semester": "Semester 5",
+    "email": "student@evalsuite.edu",
+    "altEmail": "aravind.k21@college.edu",
+    "password": "student123",
+    "status": "Active",
+    "avatar": "Aravind Krishnan"
+  },
+  {
+    "id": "usr-adm-1",
+    "name": "Rita Fernandez",
+    "role": "Admin",
+    "dept": "Office of the Controller of Examinations",
+    "designation": "Chief Exam Administrator",
+    "employeeId": "ADM-EXAM-001",
+    "email": "admin@evalsuite.edu",
+    "altEmail": "admin@college.edu",
+    "password": "admin123",
+    "status": "Active",
+    "avatar": "Rita Fernandez"
+  }
+]
