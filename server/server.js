@@ -3,11 +3,13 @@ import cors from 'cors';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import { fileURLToPath } from 'url';
 import { processAnswerSheet, parseQuestionsFromText, evaluateDiagram, getDiagramBenchmarksList } from './ocr.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const isVercel = Boolean(process.env.VERCEL);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -17,16 +19,40 @@ app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
-// Serve uploaded files statically
-const uploadsDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
+// Serve uploaded files statically (use writable /tmp on Vercel)
+const uploadsDir = isVercel ? path.join(os.tmpdir(), 'evalsuite-uploads') : path.join(__dirname, 'uploads');
+try {
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+} catch (err) {
+  console.warn('Could not create uploadsDir:', err.message);
 }
 app.use('/uploads', express.static(uploadsDir));
+app.use('/uploads', express.static(path.join(__dirname, '..', 'public')));
 
-// Paths to persistent data
-const usersFilePath = path.join(__dirname, 'data', 'users.json');
-const evaluationsFilePath = path.join(__dirname, 'data', 'evaluations.json');
+// Paths to persistent data (copy bundled JSON to writable /tmp on Vercel)
+const bundledDataDir = path.join(__dirname, 'data');
+const writableDataDir = isVercel ? path.join(os.tmpdir(), 'evalsuite-data') : bundledDataDir;
+if (isVercel) {
+  try {
+    if (!fs.existsSync(writableDataDir)) {
+      fs.mkdirSync(writableDataDir, { recursive: true });
+    }
+    for (const file of ['users.json', 'evaluations.json']) {
+      const src = path.join(bundledDataDir, file);
+      const dst = path.join(writableDataDir, file);
+      if (fs.existsSync(src) && !fs.existsSync(dst)) {
+        fs.copyFileSync(src, dst);
+      }
+    }
+  } catch (err) {
+    console.warn('Could not prepare tmp data dir:', err.message);
+  }
+}
+
+const usersFilePath = path.join(writableDataDir, 'users.json');
+const evaluationsFilePath = path.join(writableDataDir, 'evaluations.json');
 
 function loadJson(filePath, fallback = []) {
   try {
@@ -360,6 +386,10 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`[EvalSuite ERP Backend] running on http://localhost:${PORT}`);
-});
+if (!isVercel) {
+  app.listen(PORT, () => {
+    console.log(`[EvalSuite ERP Backend] running on http://localhost:${PORT}`);
+  });
+}
+
+export default app;

@@ -1,6 +1,7 @@
 import { createWorker, PSM } from 'tesseract.js';
 import { createRequire } from 'module';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -15,9 +16,10 @@ let cachedWorker = null;
 async function getWorker() {
   if (!cachedWorker) {
     const hasLocalTrainedData = fs.existsSync(path.join(rootDir, 'eng.traineddata'));
+    const cacheDir = process.env.VERCEL ? os.tmpdir() : rootDir;
     cachedWorker = await createWorker('eng', 1, {
       ...(hasLocalTrainedData ? { langPath: rootDir } : {}),
-      cachePath: rootDir
+      cachePath: cacheDir
     });
   }
   return cachedWorker;
