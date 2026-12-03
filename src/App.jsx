@@ -24,6 +24,11 @@ import {
   AnnotatedImageOverlay,
   DiagramGraphSVG
 } from "./components/DiagramVisualizer";
+import { CollegeLoginModal, CollegeDashboard } from "./components/CollegePortal";
+import { QuestionPaperUpload } from "./components/QuestionPaperUpload";
+import { AnswerSheetWorkspace } from "./components/AnswerSheetWorkspace";
+import { RagEvaluationDesk } from "./components/RagEvaluationDesk";
+import { AdminCollegeManager, ErpIntegrationConsole } from "./components/ErpAndAdminPanel";
 
 /* ----------------------------------------------------------------------- */
 /* DESIGN TOKENS & STYLES (ACADEMIC UNIVERSITY ERP THEME)                  */
@@ -364,6 +369,15 @@ const DEMO_ACCOUNTS = [
     badge: "Results & Report Card"
   },
   {
+    role: "College",
+    title: "🏛️ College (கல்லூரி)",
+    name: "Virudhunagar District Colleges",
+    dept: "Department · Year · Reference Books",
+    email: "college@virudhunagar.edu",
+    password: "",
+    badge: "RAG Knowledge Vault"
+  },
+  {
     role: "Admin",
     title: "🛡️ Admin (தேர்வு கட்டுப்பாட்டாளர்)",
     name: "Rita Fernandez",
@@ -375,16 +389,20 @@ const DEMO_ACCOUNTS = [
 ];
 
 const NAV = [
+  { key: "college", label: "College Books & Dept", icon: Building2, group: "College Setup", forRoles: ["College", "Admin"] },
   { key: "faculty", label: "Faculty Dashboard", icon: LayoutDashboard, group: "Overview", forRoles: ["Faculty", "Admin"] },
-  { key: "upload", label: "Upload Answer Sheets", icon: UploadIcon, group: "Evaluation", forRoles: ["Faculty", "Admin"] },
-  { key: "ocr", label: "OCR Processing", icon: ScanLine, group: "Evaluation", forRoles: ["Faculty", "Admin"] },
-  { key: "evaluate", label: "AI Evaluation", icon: ClipboardCheck, group: "Evaluation", forRoles: ["Faculty", "Admin"] },
+  { key: "question-paper", label: "1. Question Paper Upload", icon: FileCheck2, group: "Evaluation", forRoles: ["Faculty", "Admin"] },
+  { key: "answer-pdf", label: "2. Answer Sheet Upload", icon: FileText, group: "Evaluation", forRoles: ["Faculty", "Admin"] },
+  { key: "rag-eval", label: "3. Evaluate & SSAPMS Sync", icon: Sparkles, group: "Evaluation", forRoles: ["Faculty", "Admin"] },
+  { key: "upload", label: "Quick Scan / Diagram", icon: UploadIcon, group: "Diagram Lab", forRoles: ["Faculty", "Admin"] },
+  { key: "ocr", label: "OCR & Diagram View", icon: ScanLine, group: "Diagram Lab", forRoles: ["Faculty", "Admin"] },
+  { key: "evaluate", label: "Diagram Evaluator", icon: ClipboardCheck, group: "Diagram Lab", forRoles: ["Faculty", "Admin"] },
   { key: "student", label: "Student Portal", icon: GraduationCap, group: "Student View", forRoles: ["Student", "Faculty", "Admin"] },
   { key: "analytics", label: "Analytics", icon: BarChart3, group: "Insights", forRoles: ["Faculty", "Admin"] },
-  { key: "admin", label: "Admin Console", icon: Users, group: "Administration", forRoles: ["Admin"] },
-  { key: "knowledge", label: "Knowledge Base", icon: Database, group: "Administration", forRoles: ["Faculty", "Admin"] },
-  { key: "erp", label: "ERP Integration", icon: Plug, group: "Administration", forRoles: ["Admin"] },
-  { key: "profile", label: "Profile & Settings", icon: User, group: "Account", forRoles: ["Faculty", "Student", "Admin"] },
+  { key: "admin", label: "Admin & Colleges", icon: Users, group: "Administration", forRoles: ["Admin"] },
+  { key: "knowledge", label: "Knowledge Base", icon: Database, group: "Administration", forRoles: ["Faculty", "College", "Admin"] },
+  { key: "erp", label: "ERP & Excel Export", icon: Plug, group: "Administration", forRoles: ["Faculty", "College", "Admin"] },
+  { key: "profile", label: "Profile & Settings", icon: User, group: "Account", forRoles: ["Faculty", "Student", "College", "Admin"] },
 ];
 
 /* ----------------------------------------------------------------------- */
@@ -487,10 +505,15 @@ const LoginPage = ({ onLogin, theme, toggleTheme }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [showForgotModal, setShowForgotModal] = useState(false);
+  const [showCollegeModal, setShowCollegeModal] = useState(false);
 
   const handleRoleSelect = (selectedRole) => {
     setRole(selectedRole);
     setErrorMsg("");
+    if (selectedRole === "College") {
+      setShowCollegeModal(true);
+      return;
+    }
     const matched = DEMO_ACCOUNTS.find(a => a.role === selectedRole);
     if (matched) {
       setEmail(matched.email);
@@ -773,11 +796,26 @@ const LoginPage = ({ onLogin, theme, toggleTheme }) => {
                 </div>
               )}
 
-              {/* Role Switcher Tabs */}
+              {/* Three Types of Login Cards: 1. Student, 2. Faculty, 3. College (+ Admin CoE shortcut) */}
               <div style={{ marginBottom: 16 }}>
-                <label className="erp-label" style={{ marginBottom: 8, display: "flex", justifyContent: "space-between" }}>
-                  <span>Select Account Role</span>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: "var(--primary)" }}>Click to switch role</span>
+                <label className="erp-label" style={{ marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span>Select Login Portal</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRoleSelect("Admin")}
+                    style={{
+                      background: role === "Admin" ? "var(--primary-soft)" : "none",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: 6,
+                      padding: "2px 8px",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: role === "Admin" ? "var(--primary)" : "var(--text-muted)",
+                      cursor: "pointer"
+                    }}
+                  >
+                    🛡️ Admin / CoE
+                  </button>
                 </label>
                 <div style={{
                   display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8,
@@ -785,9 +823,9 @@ const LoginPage = ({ onLogin, theme, toggleTheme }) => {
                   border: "1px solid var(--border-subtle)"
                 }}>
                   {[
-                    { id: "Faculty", label: "Faculty", icon: "👨‍🏫", sub: "Evaluator" },
-                    { id: "Student", label: "Student", icon: "🎓", sub: "Results" },
-                    { id: "Admin", label: "Admin", icon: "🛡️", sub: "CoE Office" }
+                    { id: "Student", label: "1. Student", icon: "🎓", sub: "Results & Scripts" },
+                    { id: "Faculty", label: "2. Faculty", icon: "👨‍🏫", sub: "RAG Evaluator" },
+                    { id: "College", label: "3. College", icon: "🏛️", sub: "Virudhunagar Portal" }
                   ].map(tab => {
                     const isSelected = role === tab.id;
                     return (
@@ -796,7 +834,7 @@ const LoginPage = ({ onLogin, theme, toggleTheme }) => {
                         type="button"
                         onClick={() => handleRoleSelect(tab.id)}
                         style={{
-                          padding: "10px 6px", borderRadius: 8, border: "none",
+                          padding: "10px 6px", borderRadius: 8, border: isSelected ? "1.5px solid var(--primary)" : "1.5px solid transparent",
                           background: isSelected ? "var(--bg-card)" : "transparent",
                           boxShadow: isSelected ? "0 2px 8px rgba(0,0,0,0.08)" : "none",
                           color: isSelected ? "var(--primary)" : "var(--text-muted)",
@@ -804,7 +842,7 @@ const LoginPage = ({ onLogin, theme, toggleTheme }) => {
                           display: "flex", flexDirection: "column", alignItems: "center", gap: 3
                         }}
                       >
-                        <span style={{ fontSize: 16 }}>{tab.icon}</span>
+                        <span style={{ fontSize: 18 }}>{tab.icon}</span>
                         <span style={{ fontSize: 12.5, fontWeight: isSelected ? 800 : 600 }}>{tab.label}</span>
                         <span style={{ fontSize: 10, color: isSelected ? "var(--primary)" : "var(--text-dim)", fontWeight: 500 }}>
                           {tab.sub}
@@ -814,6 +852,17 @@ const LoginPage = ({ onLogin, theme, toggleTheme }) => {
                   })}
                 </div>
               </div>
+
+              {role === "College" && (
+                <div style={{ marginBottom: 16, padding: 14, borderRadius: 10, background: "var(--primary-soft)", border: "1px solid var(--primary-border)", textAlign: "center" }}>
+                  <p style={{ fontSize: 12.5, fontWeight: 700, margin: "0 0 8px", color: "var(--primary)" }}>
+                    Virudhunagar District Colleges · Isolated RAG Book Vault
+                  </p>
+                  <Btn variant="primary" style={{ width: "100%" }} icon={Building2} onClick={() => setShowCollegeModal(true)}>
+                    Select Virudhunagar College &amp; Sign In
+                  </Btn>
+                </div>
+              )}
 
               {/* Active Persona Pill Info */}
               <div style={{
@@ -993,6 +1042,16 @@ const LoginPage = ({ onLogin, theme, toggleTheme }) => {
             </Btn>
           </div>
         </div>
+      )}
+
+      {showCollegeModal && (
+        <CollegeLoginModal
+          onCancel={() => { setShowCollegeModal(false); setRole("Faculty"); }}
+          onSuccess={(collegeUser) => {
+            setShowCollegeModal(false);
+            onLogin(collegeUser);
+          }}
+        />
       )}
 
       {/* Bottom Global Copyright */}
@@ -1235,10 +1294,11 @@ const FacultyDashboard = ({ go, user }) => {
       <PageHeader
         eyebrow="Evaluation Management"
         title={`Welcome back, ${user?.name || "Dr. Meenakshi"}`}
-        subtitle="Department of Computer Science & Engineering · Semester 5 Internal Examinations"
+        subtitle="Department of Computer Science & Engineering · College-Specific RAG & Gemini Evaluation"
       >
-        <Btn variant="secondary" icon={Download}>Export Marks Sheet</Btn>
-        <Btn variant="primary" icon={UploadIcon} onClick={() => go("upload")}>Upload Answer Sheets</Btn>
+        <Btn variant="secondary" icon={Download} onClick={() => go("erp")}>Export Marks / ERP</Btn>
+        <Btn variant="secondary" icon={UploadIcon} onClick={() => go("upload")}>Quick Diagram Scan</Btn>
+        <Btn variant="primary" icon={FileCheck2} onClick={() => go("question-paper")}>Start Evaluation (Question Paper → Answer Sheet)</Btn>
       </PageHeader>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" style={{ marginBottom: 20 }}>
@@ -3487,6 +3547,8 @@ const AdminPage = () => (
         </table>
       </div>
     </SectionCard>
+
+    <AdminCollegeManager />
   </div>
 );
 
@@ -3530,26 +3592,7 @@ const KnowledgePage = () => (
   </div>
 );
 
-const ERPPage = () => (
-  <div className="fade-in">
-    <PageHeader eyebrow="Data Synchronization" title="Campus ERP Integration" subtitle="Live marks sync with SAP Campus Management & Student Information Systems." />
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      <SectionCard title="Connection Status">
-        <div className="flex items-center gap-3">
-          <div style={{ width: 40, height: 40, borderRadius: 8, background: "var(--success-soft)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Link2 size={20} color="var(--success)" />
-          </div>
-          <div>
-            <p style={{ fontSize: 13.5, fontWeight: 700, margin: 0 }}>Connected to SAP ERP</p>
-            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "2px 0 0" }}>Last sync: Today, 09:14 AM</p>
-          </div>
-        </div>
-      </SectionCard>
-      <StatCard label="Records Synced Today" value="214" icon={RefreshCw} tone="primary" />
-      <StatCard label="Sync Success Rate" value="99.2%" icon={CheckCircle2} tone="success" />
-    </div>
-  </div>
-);
+const ERPPage = ({ user }) => <ErpIntegrationConsole user={user} />;
 
 const ProfilePage = ({ user, theme, toggleTheme }) => (
   <div className="fade-in">
@@ -3596,6 +3639,8 @@ export default function App() {
   const [theme, setTheme] = useState("light"); // Default to clean University Light theme!
   const [ocrTarget, setOcrTarget] = useState(null);
   const [evaluationData, setEvaluationData] = useState(null);
+  const [questionPaperData, setQuestionPaperData] = useState(null);
+  const [ragEvaluation, setRagEvaluation] = useState(null);
 
   const toggleTheme = () => {
     setTheme(t => (t === "light" ? "dark" : "light"));
@@ -3606,6 +3651,8 @@ export default function App() {
     setAuthed(true);
     if (authenticatedUser.role === "Student") {
       setPage("student");
+    } else if (authenticatedUser.role === "College") {
+      setPage("college");
     } else if (authenticatedUser.role === "Admin") {
       setPage("admin");
     } else {
@@ -3629,7 +3676,37 @@ export default function App() {
 
   const renderPage = () => {
     switch (page) {
+      case "college": return <CollegeDashboard user={user} />;
       case "faculty": return <FacultyDashboard go={setPage} user={user} />;
+      case "question-paper": return (
+        <QuestionPaperUpload
+          user={user}
+          initialData={questionPaperData}
+          onNextStep={(qp) => {
+            setQuestionPaperData(qp);
+            setPage("answer-pdf");
+          }}
+        />
+      );
+      case "answer-pdf": return (
+        <AnswerSheetWorkspace
+          user={user}
+          questionPaper={questionPaperData}
+          onBack={() => setPage("question-paper")}
+          onEvaluationReady={(ev) => {
+            setRagEvaluation(ev);
+            setPage("rag-eval");
+          }}
+        />
+      );
+      case "rag-eval": return (
+        <RagEvaluationDesk
+          evaluation={ragEvaluation}
+          user={user}
+          onBackToExtraction={() => setPage("answer-pdf")}
+          onReEvaluate={() => setPage("answer-pdf")}
+        />
+      );
       case "upload": return <UploadPage go={setPage} setOcrTarget={setOcrTarget} />;
       case "ocr": return <OCRPage go={setPage} ocrTarget={ocrTarget} setEvaluationData={setEvaluationData} />;
       case "evaluate": return <EvaluationPage evaluationData={evaluationData} go={setPage} />;
@@ -3637,7 +3714,7 @@ export default function App() {
       case "analytics": return <AnalyticsPage />;
       case "admin": return <AdminPage />;
       case "knowledge": return <KnowledgePage />;
-      case "erp": return <ERPPage />;
+      case "erp": return <ERPPage user={user} />;
       case "profile": return <ProfilePage user={user} theme={theme} toggleTheme={toggleTheme} />;
       default: return <FacultyDashboard go={setPage} user={user} />;
     }

@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const require = createRequire(import.meta.url);
-const pdfParse = require('pdf-parse');
+const { PDFParse } = require('pdf-parse');
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
@@ -151,6 +151,19 @@ export function parseQuestionsFromText(rawText) {
 
   if (currentQ) {
     questions.push(currentQ);
+  }
+
+  // Ensure single-line Q&A headers don't leave answerText empty
+  for (const q of questions) {
+    if (!q.answerText || !q.answerText.trim()) {
+      const splitMatch = q.prompt.match(/^(.+?[.?])\s+(.+)$/);
+      if (splitMatch) {
+        q.prompt = splitMatch[1].trim();
+        q.answerText = splitMatch[2].trim();
+      } else {
+        q.answerText = q.prompt;
+      }
+    }
   }
 
   if (questions.length === 0) {
@@ -461,15 +474,27 @@ export async function processAnswerSheet(filePath, originalFilename, mimeType, o
   if (ext === '.pdf') {
     try {
       const dataBuffer = fs.readFileSync(filePath);
-      const pdfData = await pdfParse(dataBuffer);
-      extractedText = pdfData.text || '';
-      pageCount = pdfData.numpages || 1;
+      const parser = new PDFParse({ data: dataBuffer });
+      const pdfData = await parser.getText();
+      extractedText = pdfData?.text || '';
+      pageCount = pdfData?.total || pdfData?.pages?.length || 1;
       confidence = 96;
 
-      if (extractedText.trim().length < 20) {
-        extractedText = `[Scanned PDF Document: ${originalFilename}]\nNote: This PDF appears to be a raw image scan. Upload PNG/JPG images for full diagram & handwritten stroke geometry extraction.`;
-        confidence = 85;
+      // If PDF is a raw scanned image booklet with minimal embedded text, render page 1 to PNG & run Tesseract
+      if (extractedText.trim().length < 25) {
+        const shots = await parser.getScreenshot({ partial: [1], scale: 1.5 });
+        const pageBuf = shots?.pages?.[0]?.data;
+        if (pageBuf) {
+          const worker = await getWorker();
+          await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+          const ocrRes = await worker.recognize(Buffer.from(pageBuf), {}, { tsv: true, text: true });
+          extractedText = ocrRes?.data?.text || '';
+          confidence = Math.round(ocrRes?.data?.confidence) || 84;
+          spatialData = parseTsvSpatialData(ocrRes?.data?.tsv);
+          engine = 'PDF Raster + Tesseract OCR';
+        }
       }
+      await parser.destroy();
     } catch (err) {
       console.error('PDF parsing error:', err);
       throw new Error(`Failed to process PDF: ${err.message}`);
@@ -1062,3 +1087,394 @@ export function getDiagramBenchmarksList() {
     sampleInputArray: b.sampleInputArray
   }));
 }
+
+/**
+ * Validate PDF file integrity and page count (Modules 5 & 20)
+ */
+export async function inspectPdfMetadata(filePath) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error('Uploaded file not found.');
+  }
+  const stat = fs.statSync(filePath);
+  if (stat.size === 0) {
+    throw new Error('Uploaded file is empty (0 bytes).');
+  }
+
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext !== '.pdf') {
+    return { isPdf: false, pageCount: 1, fileSize: stat.size };
+  }
+
+  const dataBuffer = fs.readFileSync(filePath);
+  // Check PDF magic bytes (%PDF-)
+  if (dataBuffer.slice(0, 5).toString('ascii') !== '%PDF-') {
+    throw new Error('Corrupted or invalid PDF header (%PDF- signature missing).');
+  }
+
+  try {
+    const parser = new PDFParse({ data: dataBuffer });
+    const info = await parser.getInfo();
+    await parser.destroy();
+    const pageCount = info?.total || info?.pages?.length || 1;
+    if (pageCount < 1) {
+      throw new Error('PDF contains zero readable pages.');
+    }
+    return { isPdf: true, pageCount, fileSize: stat.size, title: info?.info?.Title || '' };
+  } catch (err) {
+    throw new Error(`Corrupted or unreadable PDF: ${err.message}`);
+  }
+}
+
+/**
+ * Separate Visual / Diagram Extraction using Gemini Multimodal Vision (if key set)
+ * or spatial OCR cluster classification fallback
+ */
+async function extractPageVisualDiagrams({
+  imagePath,
+  imagePreviewUrl,
+  pageNumber,
+  sparseWords = [],
+  pageText = '',
+  subjectName = ''
+}) {
+  const geminiKey = process.env.GEMINI_API_KEY || '';
+  if (geminiKey && imagePath && fs.existsSync(imagePath)) {
+    try {
+      const base64Data = fs.readFileSync(imagePath).toString('base64');
+      const mimeType = getMimeTypeFromPath(imagePath, 'image/png');
+      const prompt = `You are a Computer Vision & Academic Diagram Extraction Engine analyzing page ${pageNumber} of a student's exam answer sheet (Subject: "${subjectName || 'General'}").
+TASK: Extract ONLY visual drawings, diagrams, flowcharts, trees, graphs, circuits, or labelled illustrations (SEPARATE from plain paragraph text).
+Classify each diagram into one of:
+- "Flowchart"
+- "Binary Search Tree"
+- "Data Structures Diagram"
+- "Graph"
+- "Scientific Diagram"
+- "Electrical Circuit"
+- "Mathematical Diagram"
+- "Labelled Illustration"
+- "Block Diagram"
+- "Subject Drawing"
+
+For Binary Search Trees / Trees: detect nodes, extract labels inside each node, identify parent-child relationships AND Left/Right branches (e.g., "A -> B (Left)", "A -> C (Right)").
+For Scientific / Solar Energy / Labelled Illustrations: detect physical objects (e.g., House, Sun, Solar Panels, Arrows), extract labels, and explain energy/process flow relationships.
+
+Return STRICT JSON ONLY:
+{
+  "hasDiagram": true/false,
+  "diagrams": [
+    {
+      "diagramType": "Binary Search Tree | Flowchart | Scientific Diagram | ...",
+      "title": "Short title e.g. Solar Energy Rooftop Diagram or Binary Search Tree",
+      "nodes": [{ "id": "A", "label": "A", "shape": "circle|diamond|oval|rectangle|object", "level": 0 }],
+      "edges": [{ "from": "A", "to": "B", "label": "Left", "directed": true }],
+      "relationships": ["A -> B (Left)", "A -> C (Right)"],
+      "detectedObjects": ["House", "Sun", "Solar Panels", "Energy Flow Arrows"],
+      "visualDescription": "Detailed structured description of the student's actual drawing.",
+      "mermaidCode": "graph TD...",
+      "coordinates": { "x": 0.1, "y": 0.3, "width": 0.8, "height": 0.4 },
+      "confidence": 90
+    }
+  ]
+}`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
+          generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const parsed = parseJsonFromModelText(data?.candidates?.[0]?.content?.parts?.[0]?.text);
+        if (parsed?.hasDiagram && Array.isArray(parsed.diagrams) && parsed.diagrams.length > 0) {
+          return parsed.diagrams.map((d, idx) => ({
+            id: `diag-p${pageNumber}-${idx + 1}`,
+            pageNumber,
+            diagramType: d.diagramType || 'Subject Drawing',
+            title: d.title || `Page ${pageNumber} Diagram`,
+            nodes: Array.isArray(d.nodes) ? d.nodes : [],
+            edges: Array.isArray(d.edges) ? d.edges : [],
+            relationships: Array.isArray(d.relationships) ? d.relationships : [],
+            detectedObjects: Array.isArray(d.detectedObjects) ? d.detectedObjects : [],
+            visualDescription: d.visualDescription || '',
+            mermaidCode: d.mermaidCode || generateMermaidFromGraph(d.nodes || [], d.edges || [], d.diagramType || 'Diagram'),
+            coordinates: d.coordinates || { x: 0, y: 0, width: 1, height: 1 },
+            imagePreviewUrl,
+            confidence: Number(d.confidence) || 88
+          }));
+        }
+      }
+    } catch (err) {
+      console.warn(`Gemini diagram extraction p${pageNumber} fallback:`, err.message);
+    }
+  }
+
+  // Local Spatial OCR + Domain Heuristic Diagram Detector (when Gemini Vision is unavailable)
+  const lowerCorpus = `${pageText} ${sparseWords.map(w => w.text).join(' ')}`.toLowerCase();
+  const isolatedLabels = sparseWords
+    .filter(w => w.text && w.text.length >= 2 && (w.conf ?? 75) >= 35)
+    .slice(0, 14);
+
+  const looksLikeDiagram =
+    isolatedLabels.length >= 3 &&
+    (/start|stop|decision|loop|binary|tree|bst|node|root|left|right|solar|circuit|resistor|voltage|diagram|figure|fig|flow|arrow|array|merge|sort|graph|vertex|edge/.test(lowerCorpus) ||
+      isolatedLabels.some(w => /[\[\]{}]|->|<=|>=|==/.test(w.text)));
+
+  if (!looksLikeDiagram) {
+    return [];
+  }
+
+  let diagramType = 'Block Diagram';
+  if (/start|stop|decision|if|else|loop|low\s*<=/i.test(lowerCorpus)) diagramType = 'Flowchart';
+  else if (/bst|binary search tree|root|left|right|subtree|avl|leaf/i.test(lowerCorpus)) diagramType = 'Binary Search Tree';
+  else if (/merge|sort|stack|queue|linked|heap|array/i.test(lowerCorpus)) diagramType = 'Data Structures Diagram';
+  else if (/graph|vertex|vertices|adjacency|bfs|dfs/i.test(lowerCorpus)) diagramType = 'Graph';
+  else if (/solar|sun|house|panel|photosynthesis|cell|ecosystem|energy/i.test(lowerCorpus)) diagramType = 'Scientific Diagram';
+  else if (/resistor|capacitor|ohm|volt|circuit|battery|current/i.test(lowerCorpus)) diagramType = 'Electrical Circuit';
+  else if (/triangle|angle|axis|coordinate|parabola|integral/i.test(lowerCorpus)) diagramType = 'Mathematical Diagram';
+
+  // Deduplicate spatial words into clean nodes
+  const uniqueLabels = [];
+  const seen = new Set();
+  for (const w of isolatedLabels) {
+    const clean = w.text.replace(/[^a-zA-Z0-9\[\](),.=<>+-]/g, '').trim();
+    if (clean.length >= 1 && !seen.has(clean.toLowerCase())) {
+      seen.add(clean.toLowerCase());
+      uniqueLabels.push({ ...w, clean });
+    }
+  }
+
+  const nodes = uniqueLabels.slice(0, 10).map((w, idx) => ({
+    id: `N${idx + 1}`,
+    label: w.clean,
+    shape: diagramType === 'Flowchart'
+      ? (/start|stop|end/i.test(w.clean) ? 'oval' : /\?|<=|>=|==/.test(w.clean) ? 'diamond' : 'rectangle')
+      : (diagramType === 'Binary Search Tree' || diagramType === 'Graph' ? 'circle' : 'rectangle'),
+    level: Math.floor(idx / 2)
+  }));
+
+  const edges = [];
+  const relationships = [];
+  for (let i = 0; i < nodes.length - 1; i++) {
+    const branch = diagramType === 'Binary Search Tree' ? (i % 2 === 0 ? 'Left' : 'Right') : '';
+    edges.push({ from: nodes[i].id, to: nodes[i + 1].id, label: branch, directed: true });
+    relationships.push(`${nodes[i].label} -> ${nodes[i + 1].label}${branch ? ` (${branch})` : ''}`);
+  }
+
+  const avgConf = Math.round(uniqueLabels.reduce((s, w) => s + (w.conf || 75), 0) / Math.max(1, uniqueLabels.length));
+
+  return [{
+    id: `diag-p${pageNumber}-1`,
+    pageNumber,
+    diagramType,
+    title: `${diagramType} (Page ${pageNumber})`,
+    nodes,
+    edges,
+    relationships,
+    detectedObjects: nodes.map(n => n.label),
+    visualDescription: `Detected ${diagramType} on Page ${pageNumber} containing ${nodes.length} labelled components: ${nodes.map(n => n.label).join(', ')}.`,
+    mermaidCode: generateMermaidFromGraph(nodes, edges, diagramType),
+    coordinates: { x: 0.08, y: 0.2, width: 0.84, height: 0.6 },
+    imagePreviewUrl,
+    confidence: avgConf
+  }];
+}
+
+/**
+ * Full Multi-Page Answer Booklet Extraction Pipeline (Modules 5, 6, 7, 8)
+ * Processes PDF (2-42 pages) or Image, separates Text Extraction & Diagram Extraction,
+ * flags uncertain handwriting (conf < 60) instead of guessing, and preserves original page previews.
+ */
+export async function processMultiPageAnswerSheet({
+  filePath,
+  originalFilename,
+  uploadsDir,
+  subjectName = '',
+  maxPagesToOcr = 42
+}) {
+  const startTime = Date.now();
+  const ext = path.extname(filePath).toLowerCase();
+  const baseSlug = path.basename(filePath, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
+
+  const pagesResult = [];
+  const allDiagrams = [];
+  const worker = await getWorker();
+  const geminiKey = process.env.GEMINI_API_KEY || '';
+
+  if (ext === '.pdf') {
+    const buffer = fs.readFileSync(filePath);
+    const parser = new PDFParse({ data: buffer });
+    const textData = await parser.getText();
+    const totalPages = Math.min(maxPagesToOcr, textData?.total || textData?.pages?.length || 1);
+
+    for (let p = 1; p <= totalPages; p++) {
+      const embeddedPage = textData?.pages?.find(x => x.num === p);
+      let pageText = (embeddedPage?.text || '').trim();
+      let pageConf = 95;
+      let uncertainSpans = [];
+      let sparseWords = [];
+      let engine = 'PDF Text Layer';
+
+      // Always render original page PNG for side-by-side PDF/diagram verification & visual OCR
+      let pageImgFilename = `${baseSlug}-p${p}.png`;
+      let pageImgPath = path.join(uploadsDir, pageImgFilename);
+      let pagePreviewUrl = `/uploads/${pageImgFilename}`;
+
+      try {
+        const shot = await parser.getScreenshot({ partial: [p], scale: 1.35 });
+        const imgData = shot?.pages?.[0]?.data;
+        if (imgData) {
+          fs.writeFileSync(pageImgPath, Buffer.from(imgData));
+        } else {
+          pageImgPath = '';
+          pagePreviewUrl = '';
+        }
+      } catch (shotErr) {
+        console.warn(`PDF page ${p} screenshot failed:`, shotErr.message);
+        pageImgPath = '';
+        pagePreviewUrl = '';
+      }
+
+      // If page is handwritten/scanned (minimal embedded text), run Vision AI or Tesseract OCR
+      if (pageText.length < 30 && pageImgPath && fs.existsSync(pageImgPath)) {
+        if (geminiKey) {
+          try {
+            const vRes = await extractWithVisionAI(pageImgPath, 'auto', { provider: 'gemini', geminiApiKey: geminiKey });
+            if (vRes?.rawText) {
+              pageText = vRes.rawText;
+              pageConf = Number(vRes.confidence) || 92;
+              engine = vRes.engine || 'Gemini Vision OCR';
+            }
+          } catch {}
+        }
+
+        if (pageText.length < 20) {
+          await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+          const ocrRes = await worker.recognize(pageImgPath, {}, { tsv: true, text: true });
+          pageText = (ocrRes?.data?.text || '').trim();
+          pageConf = Math.round(ocrRes?.data?.confidence) || 78;
+          const spatial = parseTsvSpatialData(ocrRes?.data?.tsv);
+          uncertainSpans = spatial.words
+            .filter(w => w.conf < 60 && w.text.length >= 2)
+            .slice(0, 20)
+            .map(w => ({ text: w.text, conf: w.conf, pageNumber: p, bbox: { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1 } }));
+
+          await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+          const sparseRes = await worker.recognize(pageImgPath, {}, { tsv: true, text: true });
+          sparseWords = parseTsvSpatialData(sparseRes?.data?.tsv).words;
+          await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+          engine = 'Tesseract Handwritten OCR';
+        }
+      } else if (pageImgPath && fs.existsSync(pageImgPath)) {
+        // Still run sparse OCR probe on page image for diagram labels
+        try {
+          await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+          const sparseRes = await worker.recognize(pageImgPath, {}, { tsv: true, text: true });
+          sparseWords = parseTsvSpatialData(sparseRes?.data?.tsv).words;
+          await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+        } catch {}
+      }
+
+      const pageDiagrams = await extractPageVisualDiagrams({
+        imagePath: pageImgPath,
+        imagePreviewUrl: pagePreviewUrl,
+        pageNumber: p,
+        sparseWords,
+        pageText,
+        subjectName
+      });
+
+      allDiagrams.push(...pageDiagrams);
+      pagesResult.push({
+        pageNumber: p,
+        previewUrl: pagePreviewUrl,
+        rawText: pageText,
+        editedText: pageText,
+        confidence: pageConf,
+        uncertainSpans,
+        engine
+      });
+    }
+
+    await parser.destroy();
+  } else {
+    // Single uploaded image page
+    const previewUrl = `/uploads/${path.basename(filePath)}`;
+    let pageText = '';
+    let pageConf = 85;
+    let uncertainSpans = [];
+    let sparseWords = [];
+    let engine = 'Tesseract Handwritten OCR';
+
+    if (geminiKey) {
+      try {
+        const vRes = await extractWithVisionAI(filePath, 'auto', { provider: 'gemini', geminiApiKey: geminiKey });
+        if (vRes?.rawText) {
+          pageText = vRes.rawText;
+          pageConf = Number(vRes.confidence) || 93;
+          engine = vRes.engine || 'Gemini Vision OCR';
+        }
+      } catch {}
+    }
+
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+    const ocrRes = await worker.recognize(filePath, {}, { tsv: true, text: true });
+    if (!pageText) {
+      pageText = (ocrRes?.data?.text || '').trim();
+      pageConf = Math.round(ocrRes?.data?.confidence) || 82;
+    }
+    const spatial = parseTsvSpatialData(ocrRes?.data?.tsv);
+    uncertainSpans = spatial.words
+      .filter(w => w.conf < 60 && w.text.length >= 2)
+      .slice(0, 20)
+      .map(w => ({ text: w.text, conf: w.conf, pageNumber: 1, bbox: { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1 } }));
+
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+    const sparseRes = await worker.recognize(filePath, {}, { tsv: true, text: true });
+    sparseWords = parseTsvSpatialData(sparseRes?.data?.tsv).words;
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+
+    const pageDiagrams = await extractPageVisualDiagrams({
+      imagePath: filePath,
+      imagePreviewUrl: previewUrl,
+      pageNumber: 1,
+      sparseWords,
+      pageText,
+      subjectName
+    });
+
+    allDiagrams.push(...pageDiagrams);
+    pagesResult.push({
+      pageNumber: 1,
+      previewUrl,
+      rawText: pageText,
+      editedText: pageText,
+      confidence: pageConf,
+      uncertainSpans,
+      engine
+    });
+  }
+
+  const combinedText = pagesResult.map(p => `[Page ${p.pageNumber}]\n${p.rawText}`).join('\n\n');
+  const questions = parseQuestionsFromText(pagesResult.map(p => p.rawText).join('\n\n'));
+  const avgConfidence = pagesResult.length
+    ? Math.round(pagesResult.reduce((s, p) => s + p.confidence, 0) / pagesResult.length)
+    : 0;
+
+  return {
+    success: true,
+    filename: originalFilename,
+    pageCount: pagesResult.length,
+    avgConfidence,
+    durationMs: Date.now() - startTime,
+    combinedText,
+    pages: pagesResult,
+    questions,
+    diagrams: allDiagrams
+  };
+}
+

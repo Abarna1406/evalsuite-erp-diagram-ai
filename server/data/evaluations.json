@@ -1,5 +1,400 @@
 [
   {
+    "id": "mark-5b28ca31",
+    "date": "2026-12-03",
+    "status": "Approved",
+    "student": "Dhanamalini",
+    "reg": "23urcs025",
+    "subject": "Paper 1 – Operating Systems (CS301)",
+    "subjectCode": "CS301",
+    "examType": "Internal",
+    "marks": 8.4,
+    "total": 20,
+    "aiFeedback": "Evaluated 2 question(s) for AAA College of Engineering and Technology (Paper 1 – Operating Systems).",
+    "facultyFeedback": "Approved (FAIL)",
+    "updatedAt": "2026-12-03T17:10:54.012Z"
+  },
+  {
+    "id": "mark-af340d9d",
+    "date": "2026-12-03",
+    "status": "Approved",
+    "student": "Dhanamalini",
+    "reg": "23urcs025",
+    "subject": "Paper 5 – Artificial Intelligence (CS305)",
+    "subjectCode": "CS305",
+    "examType": "Internal",
+    "marks": 13.4,
+    "total": 20,
+    "aiFeedback": "Evaluated 2 question(s) for AAA College of Engineering and Technology (Paper 5 – Artificial Intelligence).",
+    "facultyFeedback": "Approved (PASS)",
+    "updatedAt": "2026-12-03T17:00:27.554Z"
+  },
+  {
+    "id": "mark-fc24e976",
+    "date": "2026-12-03",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Paper 5 – Artificial Intelligence (CS305)",
+    "subjectCode": "CS305",
+    "examType": "Internal",
+    "marks": 13.4,
+    "total": 20,
+    "aiFeedback": "Evaluated 2 question(s) for AAA College of Engineering and Technology (Paper 5 – Artificial Intelligence).",
+    "facultyFeedback": "Approved (PASS)",
+    "updatedAt": "2026-12-03T16:57:21.376Z"
+  },
+  {
+    "id": "mark-ec3d205c",
+    "date": "2026-12-03",
+    "status": "Approved",
+    "student": "Abarna",
+    "reg": "23urcs003",
+    "subject": "Paper 1 – Operating Systems (CS301)",
+    "subjectCode": "CS301",
+    "examType": "Internal",
+    "marks": 8.4,
+    "total": 20,
+    "aiFeedback": "Evaluated 2 question(s) for AAA College of Engineering and Technology (Paper 1 – Operating Systems).",
+    "facultyFeedback": "Approved (FAIL)",
+    "updatedAt": "2026-12-03T16:53:28.333Z"
+  },
+  {
+    "id": "mark-c8879ac6",
+    "date": "2026-12-03",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Paper 1 – Operating Systems (CS301)",
+    "subjectCode": "CS301",
+    "examType": "Internal",
+    "marks": 61.4,
+    "total": 250,
+    "aiFeedback": "Evaluated 25 question(s) for AAA College of Engineering and Technology (Paper 1 – Operating Systems).",
+    "facultyFeedback": "Approved (PASS)",
+    "updatedAt": "2026-12-03T16:06:36.614Z"
+  },
+  {
+    "id": "mark-cc55cc4d",
+    "date": "2026-12-03",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Paper 1 – Operating Systems (CS301)",
+    "subjectCode": "CS301",
+    "examType": "Internal",
+    "marks": 61.4,
+    "total": 250,
+    "aiFeedback": "Evaluated 25 question(s) for AAA College of Engineering and Technology (Paper 1 – Operating Systems).",
+    "facultyFeedback": "Approved (PASS)",
+    "updatedAt": "2026-12-03T16:01:45.735Z"
+  },
+  {
+    "id": "EV-2495",
+    "date": "2026-12-03",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Data Structures & Algorithms — CS301",
+    "marks": 18.6,
+    "total": 20,
+    "diagramType": "Flowchart",
+    "diagramMetrics": {
+      "structuralSimilarity": 100,
+      "labelAccuracy": 80,
+      "flowCorrectness": 100,
+      "patternCompliance": 80
+    },
+    "rubric": [
+      {
+        "criterion": "Structural Completeness & Hierarchy (15 nodes, 7 levels)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Detected 15 components organized cleanly across 7 hierarchical level(s).",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Node Labels, Notation & Domain Keyword Precision",
+        "max": 4,
+        "ai": 3.2,
+        "faculty": 3.2,
+        "comment": "Matched 10/11 expected domain keywords/values.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Directed Edges & Flow Continuity (39 connectors)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Continuous flow graph with 39 directed connections and 0 orphan nodes.",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Flowchart Symbol & Pattern Compliance",
+        "max": 3,
+        "ai": 2.4,
+        "faculty": 2.4,
+        "comment": "Detected 0 terminal, 1 decision, 11 process blocks.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Written Handwritten Explanation (151 words extracted)",
+        "max": 5,
+        "ai": 5,
+        "faculty": 5,
+        "comment": "Evaluated alongside diagram labels and technical phrasing.",
+        "status": "High Accuracy"
+      }
+    ],
+    "aiFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes.",
+    "facultyFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes."
+  },
+  {
+    "id": "EV-2494",
+    "date": "2026-12-03",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Data Structures & Algorithms — CS301",
+    "marks": 18.6,
+    "total": 20,
+    "diagramType": "Flowchart",
+    "diagramMetrics": {
+      "structuralSimilarity": 100,
+      "labelAccuracy": 80,
+      "flowCorrectness": 100,
+      "patternCompliance": 80
+    },
+    "rubric": [
+      {
+        "criterion": "Structural Completeness & Hierarchy (15 nodes, 7 levels)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Detected 15 components organized cleanly across 7 hierarchical level(s).",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Node Labels, Notation & Domain Keyword Precision",
+        "max": 4,
+        "ai": 3.2,
+        "faculty": 3.2,
+        "comment": "Matched 10/11 expected domain keywords/values.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Directed Edges & Flow Continuity (39 connectors)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Continuous flow graph with 39 directed connections and 0 orphan nodes.",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Flowchart Symbol & Pattern Compliance",
+        "max": 3,
+        "ai": 2.4,
+        "faculty": 2.4,
+        "comment": "Detected 0 terminal, 1 decision, 11 process blocks.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Written Handwritten Explanation (151 words extracted)",
+        "max": 5,
+        "ai": 5,
+        "faculty": 5,
+        "comment": "Evaluated alongside diagram labels and technical phrasing.",
+        "status": "High Accuracy"
+      }
+    ],
+    "aiFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes.",
+    "facultyFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes."
+  },
+  {
+    "id": "EV-2493",
+    "date": "2026-12-03",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Data Structures & Algorithms — CS301",
+    "marks": 18.6,
+    "total": 20,
+    "diagramType": "Flowchart",
+    "diagramMetrics": {
+      "structuralSimilarity": 100,
+      "labelAccuracy": 80,
+      "flowCorrectness": 100,
+      "patternCompliance": 80
+    },
+    "rubric": [
+      {
+        "criterion": "Structural Completeness & Hierarchy (15 nodes, 7 levels)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Detected 15 components organized cleanly across 7 hierarchical level(s).",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Node Labels, Notation & Domain Keyword Precision",
+        "max": 4,
+        "ai": 3.2,
+        "faculty": 3.2,
+        "comment": "Matched 10/11 expected domain keywords/values.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Directed Edges & Flow Continuity (39 connectors)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Continuous flow graph with 39 directed connections and 0 orphan nodes.",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Flowchart Symbol & Pattern Compliance",
+        "max": 3,
+        "ai": 2.4,
+        "faculty": 2.4,
+        "comment": "Detected 0 terminal, 1 decision, 11 process blocks.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Written Handwritten Explanation (151 words extracted)",
+        "max": 5,
+        "ai": 5,
+        "faculty": 5,
+        "comment": "Evaluated alongside diagram labels and technical phrasing.",
+        "status": "High Accuracy"
+      }
+    ],
+    "aiFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes.",
+    "facultyFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes."
+  },
+  {
+    "id": "EV-2492",
+    "date": "2026-12-03",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Data Structures & Algorithms — CS301",
+    "marks": 18.6,
+    "total": 20,
+    "diagramType": "Flowchart",
+    "diagramMetrics": {
+      "structuralSimilarity": 100,
+      "labelAccuracy": 80,
+      "flowCorrectness": 100,
+      "patternCompliance": 80
+    },
+    "rubric": [
+      {
+        "criterion": "Structural Completeness & Hierarchy (15 nodes, 7 levels)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Detected 15 components organized cleanly across 7 hierarchical level(s).",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Node Labels, Notation & Domain Keyword Precision",
+        "max": 4,
+        "ai": 3.2,
+        "faculty": 3.2,
+        "comment": "Matched 10/11 expected domain keywords/values.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Directed Edges & Flow Continuity (39 connectors)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Continuous flow graph with 39 directed connections and 0 orphan nodes.",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Flowchart Symbol & Pattern Compliance",
+        "max": 3,
+        "ai": 2.4,
+        "faculty": 2.4,
+        "comment": "Detected 0 terminal, 1 decision, 11 process blocks.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Written Handwritten Explanation (151 words extracted)",
+        "max": 5,
+        "ai": 5,
+        "faculty": 5,
+        "comment": "Evaluated alongside diagram labels and technical phrasing.",
+        "status": "High Accuracy"
+      }
+    ],
+    "aiFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes.",
+    "facultyFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes."
+  },
+  {
+    "id": "EV-2491",
+    "date": "2026-12-03",
+    "status": "Approved",
+    "student": "Aravind Krishnan",
+    "reg": "21CS041",
+    "subject": "Data Structures & Algorithms — CS301",
+    "marks": 18.6,
+    "total": 20,
+    "diagramType": "Flowchart",
+    "diagramMetrics": {
+      "structuralSimilarity": 100,
+      "labelAccuracy": 80,
+      "flowCorrectness": 100,
+      "patternCompliance": 80
+    },
+    "rubric": [
+      {
+        "criterion": "Structural Completeness & Hierarchy (15 nodes, 7 levels)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Detected 15 components organized cleanly across 7 hierarchical level(s).",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Node Labels, Notation & Domain Keyword Precision",
+        "max": 4,
+        "ai": 3.2,
+        "faculty": 3.2,
+        "comment": "Matched 10/11 expected domain keywords/values.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Directed Edges & Flow Continuity (39 connectors)",
+        "max": 4,
+        "ai": 4,
+        "faculty": 4,
+        "comment": "Continuous flow graph with 39 directed connections and 0 orphan nodes.",
+        "status": "Fully Correct"
+      },
+      {
+        "criterion": "Flowchart Symbol & Pattern Compliance",
+        "max": 3,
+        "ai": 2.4,
+        "faculty": 2.4,
+        "comment": "Detected 0 terminal, 1 decision, 11 process blocks.",
+        "status": "High Accuracy"
+      },
+      {
+        "criterion": "Written Handwritten Explanation (151 words extracted)",
+        "max": 5,
+        "ai": 5,
+        "faculty": 5,
+        "comment": "Evaluated alongside diagram labels and technical phrasing.",
+        "status": "High Accuracy"
+      }
+    ],
+    "aiFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes.",
+    "facultyFeedback": "Detected 15 distinct structural nodes across 7 hierarchical level(s). Matched 10/11 expected terms: merge, sort, divide, conquer, 38, 27. All 1 decision diamond(s) have proper multi-branch transitions. All nodes are connected cleanly with 39 directed flow/link edge(s). Missing or unclear expected labels/terms: 9. Bottom merge node [2, 2, 2, 3, 0] is not in ascending sorted order. Flowchart lacks explicit Start/Stop oval terminal nodes."
+  },
+  {
     "id": "EV-2490",
     "date": "2026-12-01",
     "status": "Approved",

@@ -6,10 +6,21 @@ import fs from 'fs';
 import os from 'os';
 import { fileURLToPath } from 'url';
 import { processAnswerSheet, parseQuestionsFromText, evaluateDiagram, getDiagramBenchmarksList } from './ocr.js';
+import db, { verifyPassword } from './db.js';
+import { createPlatformRouter } from './routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const isVercel = Boolean(process.env.VERCEL);
+
+const envFilePath = path.resolve(__dirname, '..', '.env');
+if (!isVercel && fs.existsSync(envFilePath) && typeof process.loadEnvFile === 'function') {
+  try {
+    process.loadEnvFile(envFilePath);
+  } catch (err) {
+    console.warn('Could not load .env file:', err.message);
+  }
+}
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -73,10 +84,28 @@ function saveJson(filePath, data) {
   }
 }
 
-// Configure Multer for Answer Sheet uploads
+// Configure Multer for Answer Sheet & Reference Book uploads
+const booksDir = isVercel ? path.join(os.tmpdir(), 'evalsuite-books') : path.join(__dirname, 'books');
+try {
+  if (!fs.existsSync(booksDir)) fs.mkdirSync(booksDir, { recursive: true });
+} catch {}
+
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
+    if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
     cb(null, uploadsDir);
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const cleanName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+    cb(null, uniqueSuffix + '-' + cleanName);
+  }
+});
+
+const booksStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    if (!fs.existsSync(booksDir)) fs.mkdirSync(booksDir, { recursive: true });
+    cb(null, booksDir);
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
@@ -99,29 +128,63 @@ const upload = multer({
   }
 });
 
+const booksUpload = multer({
+  storage: booksStorage,
+  limits: { fileSize: 60 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (ext === '.pdf') {
+      cb(null, true);
+    } else {
+      cb(new Error('Only PDF documents are supported for college reference books.'));
+    }
+  }
+});
+
+app.use('/api', createPlatformRouter({ upload, booksUpload, uploadsDir, evaluationsFilePath }));
+
 /* ----------------------------------------------------------------------- */
 /* AUTH & USERS API                                                        */
 /* ----------------------------------------------------------------------- */
 
 app.get('/api/users', (req, res) => {
-  const users = loadJson(usersFilePath);
-  // Return users without passwords
-  const sanitized = users.map(({ password, ...rest }) => rest);
-  res.json({ success: true, users: sanitized });
+  const dbUsers = db.prepare('SELECT id, name, email, alt_email as altEmail, role, college_id as collegeId, dept, reg_no as regNo, designation, status FROM users').all();
+  res.json({ success: true, users: dbUsers });
 });
 
 app.post('/api/auth/login', (req, res) => {
-  const { email, password, role } = req.body;
-  const users = loadJson(usersFilePath);
+  const { email, password } = req.body;
+  const normalizedEmail = (email || '').trim().toLowerCase();
 
-  // Match by email and password, or role demo fallback
-  const user = users.find(u => 
-    (u.email.toLowerCase() === (email || '').toLowerCase() || u.altEmail?.toLowerCase() === (email || '').toLowerCase()) &&
+  const dbUser = db.prepare('SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(alt_email) = ?').get(normalizedEmail, normalizedEmail);
+  if (dbUser && verifyPassword(password || '', dbUser.password_hash)) {
+    const { password_hash, ...safeUser } = dbUser;
+    return res.json({
+      success: true,
+      message: 'Authentication successful',
+      user: {
+        id: safeUser.id,
+        name: safeUser.name,
+        role: safeUser.role,
+        collegeId: safeUser.college_id,
+        dept: safeUser.dept,
+        regNo: safeUser.reg_no,
+        designation: safeUser.designation,
+        email: safeUser.email,
+        status: safeUser.status
+      },
+      token: `erp-token-${dbUser.id}-${Date.now()}`
+    });
+  }
+
+  const users = loadJson(usersFilePath);
+  const user = users.find(u =>
+    (u.email.toLowerCase() === normalizedEmail || u.altEmail?.toLowerCase() === normalizedEmail) &&
     u.password === password
   );
 
   if (user) {
-    const { password, ...safeUser } = user;
+    const { password: _pw, ...safeUser } = user;
     return res.json({
       success: true,
       message: 'Authentication successful',
@@ -130,7 +193,6 @@ app.post('/api/auth/login', (req, res) => {
     });
   }
 
-  // If user enters invalid credentials
   return res.status(401).json({
     success: false,
     message: 'Invalid email or password. Please use the credentials provided or click one of the quick demo accounts.'
@@ -327,7 +389,44 @@ app.post('/api/diagram/upload', upload.single('diagramImage'), async (req, res) 
 /* ----------------------------------------------------------------------- */
 
 app.get('/api/evaluations', (req, res) => {
-  const evaluations = loadJson(evaluationsFilePath);
+  const legacyEvaluations = loadJson(evaluationsFilePath);
+
+  // Merge SQLite approved_marks so SSAPMS (http://localhost:5174) receives newly approved marks immediately
+  let dbApproved = [];
+  try {
+    const rows = db.prepare(`
+      SELECT am.id, am.student_name as student, am.student_reg as reg, am.exam_type as examType,
+             am.total_marks as marks, am.max_marks as total, am.result_status as resultStatus,
+             am.approval_status as status, am.approved_at as approvedAt,
+             s.name as subjectName, s.code as subjectCode, ae.evaluation_summary as aiFeedback
+      FROM approved_marks am
+      LEFT JOIN subjects s ON s.id = am.subject_id
+      LEFT JOIN ai_evaluations ae ON ae.id = am.evaluation_id
+      WHERE am.approval_status = 'Approved'
+      ORDER BY am.approved_at DESC
+    `).all();
+
+    dbApproved = rows.map(r => ({
+      id: r.id,
+      date: (r.approvedAt || new Date().toISOString()).split('T')[0],
+      status: r.status || 'Approved',
+      student: r.student,
+      reg: r.reg,
+      subject: r.subjectCode ? `${r.subjectName} (${r.subjectCode})` : (r.subjectName || 'Subject'),
+      subjectCode: r.subjectCode || '',
+      examType: r.examType || 'Internal',
+      marks: Number(r.marks ?? 0),
+      total: Number(r.total ?? 50),
+      aiFeedback: r.aiFeedback || `Result: ${r.resultStatus}`,
+      facultyFeedback: `Approved (${r.resultStatus})`,
+      updatedAt: r.approvedAt || new Date().toISOString()
+    }));
+  } catch (err) {
+    console.warn('Could not merge SQLite approved_marks:', err.message);
+  }
+
+  const seenIds = new Set(dbApproved.map(x => x.id));
+  const evaluations = [...dbApproved, ...legacyEvaluations.filter(e => !seenIds.has(e.id))];
   const { student, subject, status } = req.query;
 
   let filtered = evaluations;
@@ -360,6 +459,20 @@ app.post('/api/evaluations', (req, res) => {
 });
 
 app.put('/api/evaluations/:id', (req, res) => {
+  const dbRow = db.prepare('SELECT * FROM approved_marks WHERE id = ?').get(req.params.id);
+  if (dbRow) {
+    const nextMarks = Number(req.body.marks ?? dbRow.total_marks);
+    const nextTotal = Number(req.body.total ?? dbRow.max_marks);
+    const nextResult = nextMarks >= dbRow.pass_mark ? 'PASS' : 'FAIL';
+    const now = new Date().toISOString();
+    db.prepare('UPDATE approved_marks SET total_marks = ?, max_marks = ?, result_status = ?, approved_at = ? WHERE id = ?')
+      .run(nextMarks, nextTotal, nextResult, now, dbRow.id);
+    return res.json({
+      success: true,
+      evaluation: { id: dbRow.id, marks: nextMarks, total: nextTotal, status: dbRow.approval_status, updatedAt: now }
+    });
+  }
+
   const evaluations = loadJson(evaluationsFilePath);
   const index = evaluations.findIndex(e => e.id === req.params.id);
 
@@ -386,7 +499,15 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-if (!isVercel) {
+app.use((err, req, res, next) => {
+  if (err) {
+    return res.status(400).json({ success: false, message: err.message || 'Request failed' });
+  }
+  next();
+});
+
+const isDirectRun = Boolean(process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename));
+if (!isVercel && isDirectRun) {
   app.listen(PORT, () => {
     console.log(`[EvalSuite ERP Backend] running on http://localhost:${PORT}`);
   });
