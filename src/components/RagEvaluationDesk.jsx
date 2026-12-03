@@ -136,7 +136,11 @@ export const RagEvaluationDesk = ({ evaluation, user, onBackToExtraction, onReEv
       setLocked(true);
       setApprovedRecordId(data.approvedMark?.id);
       setErpSyncInfo(data.erpSync);
-      setStatusMsg(`✓ Approved (${data.approvedMark.totalMarks}/${maxTotal} · ${data.approvedMark.resultStatus}) and stored in SSAPMS ERP!`);
+      if (data.erpSync?.status === "Pending Config") {
+        setStatusMsg(`✓ Approved (${data.approvedMark.totalMarks}/${maxTotal}), but port 5000 is running an older backend process — restart "npm run dev" once to sync live to SSAPMS ERP.`);
+      } else {
+        setStatusMsg(`✓ Approved (${data.approvedMark.totalMarks}/${maxTotal} · ${data.approvedMark.resultStatus}) and stored in SSAPMS ERP!`);
+      }
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -202,12 +206,12 @@ export const RagEvaluationDesk = ({ evaluation, user, onBackToExtraction, onReEv
           <span>{statusMsg}</span>
           {erpSyncInfo && (
             <a
-              href="http://localhost:5174"
+              href="http://localhost:5174/examination"
               target="_blank"
               rel="noreferrer"
               className="erp-btn erp-btn-primary erp-btn-sm"
             >
-              <ExternalLink size={13} /> Open SSAPMS ERP (localhost:5174)
+              <ExternalLink size={13} /> Open SSAPMS ERP (Examination Marks)
             </a>
           )}
         </div>

@@ -141,7 +141,20 @@ const booksUpload = multer({
   }
 });
 
-app.use('/api', createPlatformRouter({ upload, booksUpload, uploadsDir, evaluationsFilePath }));
+// Real-time Server-Sent Events (SSE) clients for instant SSAPMS ERP sync
+const evaluationSseClients = new Set();
+const notifyEvaluationsChanged = (payload = {}) => {
+  const msg = `event: evaluation-updated\ndata: ${JSON.stringify({ ts: Date.now(), ...payload })}\n\n`;
+  for (const clientRes of evaluationSseClients) {
+    try {
+      clientRes.write(msg);
+    } catch {
+      evaluationSseClients.delete(clientRes);
+    }
+  }
+};
+
+app.use('/api', createPlatformRouter({ upload, booksUpload, uploadsDir, evaluationsFilePath, onEvaluationsChanged: notifyEvaluationsChanged }));
 
 /* ----------------------------------------------------------------------- */
 /* AUTH & USERS API                                                        */
@@ -388,7 +401,27 @@ app.post('/api/diagram/upload', upload.single('diagramImage'), async (req, res) 
 /* EVALUATIONS API                                                         */
 /* ----------------------------------------------------------------------- */
 
+app.get('/api/evaluations/stream', (req, res) => {
+  res.set({
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+    'Access-Control-Allow-Origin': '*'
+  });
+  res.flushHeaders?.();
+  res.write(`event: connected\ndata: ${JSON.stringify({ ok: true, ts: Date.now() })}\n\n`);
+  evaluationSseClients.add(res);
+  const heartbeat = setInterval(() => {
+    try { res.write(': keepalive\n\n'); } catch {}
+  }, 25000);
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    evaluationSseClients.delete(res);
+  });
+});
+
 app.get('/api/evaluations', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   const legacyEvaluations = loadJson(evaluationsFilePath);
 
   // Merge SQLite approved_marks so SSAPMS (http://localhost:5174) receives newly approved marks immediately
@@ -454,6 +487,7 @@ app.post('/api/evaluations', (req, res) => {
 
   evaluations.unshift(newEval);
   saveJson(evaluationsFilePath, evaluations);
+  notifyEvaluationsChanged({ action: 'created', id: newEval.id });
 
   res.status(201).json({ success: true, evaluation: newEval });
 });
@@ -467,6 +501,7 @@ app.put('/api/evaluations/:id', (req, res) => {
     const now = new Date().toISOString();
     db.prepare('UPDATE approved_marks SET total_marks = ?, max_marks = ?, result_status = ?, approved_at = ? WHERE id = ?')
       .run(nextMarks, nextTotal, nextResult, now, dbRow.id);
+    notifyEvaluationsChanged({ action: 'updated', id: dbRow.id });
     return res.json({
       success: true,
       evaluation: { id: dbRow.id, marks: nextMarks, total: nextTotal, status: dbRow.approval_status, updatedAt: now }

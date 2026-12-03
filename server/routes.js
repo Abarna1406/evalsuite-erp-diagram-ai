@@ -7,7 +7,7 @@ import { ingestReferenceBook, retrieveRelevantChunks, evaluateQuestionWithRAG } 
 import { inspectPdfMetadata, processMultiPageAnswerSheet, parseQuestionsFromText } from './ocr.js';
 import { buildXlsxBuffer, buildCsvBuffer } from './export.js';
 
-export function createPlatformRouter({ upload, booksUpload, uploadsDir, evaluationsFilePath }) {
+export function createPlatformRouter({ upload, booksUpload, uploadsDir, evaluationsFilePath, onEvaluationsChanged }) {
   const router = express.Router();
   const legacyEvalPath = evaluationsFilePath || path.join(path.dirname(uploadsDir || __dirname), 'data', 'evaluations.json');
 
@@ -941,6 +941,7 @@ export function createPlatformRouter({ upload, booksUpload, uploadsDir, evaluati
       // Persist approved marks to legacy evaluations.json and sync to SSAPMS / external ERP
       syncMarkToEvaluationsJson(recordId);
       const erpResult = await syncApprovedMarkToErp(recordId);
+      onEvaluationsChanged?.({ action: 'approved', recordId, totalMarks, resultStatus });
 
       res.json({
         success: true,
