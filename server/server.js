@@ -534,6 +534,15 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Serve built Vite frontend in production (Render / single-service deployments)
+const distDir = path.join(__dirname, '..', 'dist');
+if (!isVercel && fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get(/^\/(?!api(?:\/|$)|uploads(?:\/|$)).*/, (req, res) => {
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
+
 app.use((err, req, res, next) => {
   if (err) {
     return res.status(400).json({ success: false, message: err.message || 'Request failed' });

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: evalsuite-erp-backend
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: node server/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: PORT
+        value: 10000
+      - key: GEMINI_API_KEY
+        sync: false
